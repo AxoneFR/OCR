@@ -13,13 +13,13 @@
 
 #define NB_SAMPLES  4 // ???
 
-#define NB_INPUTS   2
-#define NB_HIDDEN   2
-#define NB_OUTPUTS  1 
+// #define NB_INPUTS   2
+// #define NB_HIDDEN   2
+// #define NB_OUTPUTS  1 
 
-// #define NB_INPUTS   784
-// #define NB_HIDDEN   128
-// #define NB_OUTPUTS  26
+#define NB_INPUTS   784
+#define NB_HIDDEN   128
+#define NB_OUTPUTS  26
 
 // use a 2->2->1 MLP format for a XNOR door
 // use a 784->128->26 MLP format for a letter recognition
@@ -43,7 +43,7 @@ void init_network(Network *net);
 void forward(Network *net, double input[NB_INPUTS]);
 
 void train(Network *net, double input[NB_INPUTS], double target[NB_OUTPUTS], double lr);
-void complete_train(Network *net, int epochs, double lr, double **inputs, double **targets);
+void complete_train(Network *net, int epochs, double lr, int nb_samples, double **inputs, double **targets);
 
 int save_network(Network *net, char *path);
 Network *load_network(char *path);
