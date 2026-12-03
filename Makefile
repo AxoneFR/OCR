@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -std=c99 -g -Iinclude -Iinclude/solver -Iinclude/image_proc -Iinclude/neural_network -Iinclude/segmentation
+CFLAGS = -Wall -Wextra -std=c99 -O3 -march=native -ffast-math -Iinclude -Iinclude/solver -Iinclude/image_proc -Iinclude/neural_network -Iinclude/segmentation
 LDFLAGS = -lm -lSDL2 -lSDL2_image
 
 SRC_DIR = src
