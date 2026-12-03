@@ -280,56 +280,6 @@ char get_expected_char(Dataset *dataset, int sample_index) {
     return '?';
 }
 
-double evaluate_network(Network *net, Dataset *dataset)
-{
-    if (!net || !dataset || dataset->count <= 0)
-        return 0.0;
-
-    int correct = 0;
-    int total_per_letter[NB_OUTPUTS] = {0};
-    int correct_per_letter[NB_OUTPUTS] = {0};
-
-    for (int i = 0; i < dataset->count; i++)
-    {
-        char expected = get_expected_char(dataset, i);
-        char predicted = predict_char(net, dataset->inputs[i]);
-
-        int idx = expected - 'A';
-        if (idx >= 0 && idx < NB_OUTPUTS)
-        {
-            total_per_letter[idx]++;
-            if (predicted == expected)
-            {
-                correct++;
-                correct_per_letter[idx]++;
-            }
-        }
-    }
-
-    double global_acc = ((double)correct / (double)dataset->count) * 100.0;
-    printf("\n=== Evaluation (%d/%d) : %.2f%% ===\n",
-        correct, dataset->count, global_acc);
-
-    for (int k = 0; k < NB_OUTPUTS; k++)
-    {
-        if (total_per_letter[k] > 0)
-        {
-            double letter_acc =
-                ((double)correct_per_letter[k] / (double)total_per_letter[k]) * 100.0;
-            if (letter_acc < 98.0)
-            {
-                printf("  Lettre %c : %d/%d (%.1f%%)\n",
-                    (char)('A' + k),
-                    correct_per_letter[k],
-                    total_per_letter[k],
-                    letter_acc);
-            }
-        }
-    }
-
-    return global_acc;
-}
-
 int main(){
 
     srand(time(NULL));
@@ -385,13 +335,12 @@ int main(){
     // complete_train(net, 50, 0.07, dataset_fonts->count, dataset_fonts->inputs, dataset_fonts->targets);
     // save_network(net, "include/saved_networks/net_letters");
     Network *saved = load_network("include/saved_networks/net_letters");
-    evaluate_network(saved, dataset_fonts);
 
-    // for(int i = 0; i < 42; i++){
-    //     char e = get_expected_char(dataset_fonts, i);
-    //     char p = predict_char(saved, dataset_fonts->inputs[i]);
-    //     printf("Expected letter : %c | Predicted letter : %c\n", e, p);
-    // }
+    for(int i = 0; i < 42; i++){
+        char e = get_expected_char(dataset_fonts, i);
+        char p = predict_char(saved, dataset_fonts->inputs[i]);
+        printf("Expected letter : %c | Predicted letter : %c\n", e, p);
+    }
     
     free_dataset(dataset_fonts);
     free(net);
