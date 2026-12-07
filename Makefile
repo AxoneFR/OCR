@@ -1,8 +1,6 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -std=c99 -O3 -march=native -ffast-math -Iinclude -Iinclude/solver -Iinclude/image_proc -Iinclude/neural_network -Iinclude/segmentation
-PKGS = sdl2 SDL2_image libexif
-CFLAGS += $(shell pkg-config --cflags $(PKGS))
-LDFLAGS = -lm $(shell pkg-config --libs $(PKGS))
+LDFLAGS = -lm -lSDL2 -lSDL2_image
 
 GTK_CFLAGS = $(shell pkg-config --cflags gtk+-3.0)
 GTK_LIBS   = $(shell pkg-config --libs gtk+-3.0)

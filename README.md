@@ -6,12 +6,6 @@
 
 ## 1. Compilation
 
-Dépendances (macOS) :
-
-```bash
-brew install pkg-config sdl2 sdl2_image libexif gtk+3
-```
-
 Pour compiler l'ensemble des modules du projet, exécutez à la racine :
 
 ```bash

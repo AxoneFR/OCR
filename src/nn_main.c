@@ -53,11 +53,11 @@ int main(){
     // for letters
     // training does not work as expected for now, fix train_complete
 
-    Dataset *dataset = load_emnist_dataset(
-        "tests/emnist-letters-train-images-idx3-ubyte",
-        "tests/emnist-letters-train-labels-idx1-ubyte",
-        100000
-    );
+    // Dataset *dataset = load_emnist_dataset(
+    //     "tests/emnist-letters-train-images-idx3-ubyte",
+    //     "tests/emnist-letters-train-labels-idx1-ubyte",
+    //     100000
+    // );
 
     Dataset *dataset_fonts = load_emnist_dataset(
         "tests/printed-letters-images-idx3-ubyte",

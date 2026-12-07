@@ -2,7 +2,6 @@
 
 #include <SDL2/SDL.h>
 #include <math.h>
-#include <libexif/exif-data.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -12,8 +11,84 @@
 #define M_PI 3.14159265358979323846
 #endif
 
+// read a 16 or 32 bits number with the byte order of the EXIF block
+static unsigned int read_u16(const unsigned char *p, int little_endian)
+{
+    if (little_endian)
+    {
+        return p[0] | (p[1] << 8);
+    }
+    return (p[0] << 8) | p[1];
+}
+
+static unsigned int read_u32(const unsigned char *p, int little_endian)
+{
+    if (little_endian)
+    {
+        return read_u16(p, 1) | (read_u16(p + 2, 1) << 16);
+    }
+    return (read_u16(p, 0) << 16) | read_u16(p + 2, 0);
+}
+
+// look for the orientation tag (0x0112) in the first list of tags (IFD0)
+// of the EXIF block: "II" or "MM" (byte order), 42, offset of the IFD0
+static int parse_exif_orientation(const unsigned char *tiff, size_t size)
+{
+    int little_endian;
+
+    if (size < 8)
+    {
+        return 1;
+    }
+    if (tiff[0] == 'I' && tiff[1] == 'I')
+    {
+        little_endian = 1;
+    }
+    else if (tiff[0] == 'M' && tiff[1] == 'M')
+    {
+        little_endian = 0;
+    }
+    else
+    {
+        return 1;
+    }
+    if (read_u16(tiff + 2, little_endian) != 42)
+    {
+        return 1;
+    }
+
+    size_t ifd = read_u32(tiff + 4, little_endian);
+    if (ifd + 2 > size)
+    {
+        return 1;
+    }
+
+    // each tag takes 12 bytes: tag, type, count, value
+    unsigned int count = read_u16(tiff + ifd, little_endian);
+    for (unsigned int i = 0; i < count; i++)
+    {
+        size_t entry = ifd + 2 + 12 * (size_t)i;
+        if (entry + 12 > size)
+        {
+            break;
+        }
+        if (read_u16(tiff + entry, little_endian) == 0x0112)
+        {
+            unsigned int val = read_u16(tiff + entry + 8, little_endian);
+            if (val >= 1 && val <= 8)
+            {
+                return (int)val;
+            }
+            return 1;
+        }
+    }
+    return 1;
+}
+
 // read the orientation tag of the photo
 // (1 = normal, 3 = 180, 6 = 90 clockwise, 8 = 90 counter clockwise)
+// the EXIF block is stored in the APP1 part of a JPEG file,
+// so we read it by hand instead of using a library
 static int get_exif_orientation_safe(const char *image_path)
 {
     if (image_path == NULL || image_path[0] == '\0')
@@ -21,27 +96,56 @@ static int get_exif_orientation_safe(const char *image_path)
         return 1;
     }
 
-    ExifData *exif = exif_data_new_from_file(image_path);
-    if (exif == NULL)
+    FILE *file = fopen(image_path, "rb");
+    if (file == NULL)
     {
         return 1;
     }
 
-    int orientation = 1;
-    ExifEntry *entry = exif_data_get_entry(exif, EXIF_TAG_ORIENTATION);
-    if (entry != NULL && entry->format == EXIF_FORMAT_SHORT
-        && entry->components >= 1)
+    // a JPEG file starts with FF D8, the other formats have no EXIF here
+    unsigned char header[4];
+    if (fread(header, 1, 2, file) != 2 || header[0] != 0xFF
+        || header[1] != 0xD8)
     {
-        // libexif gives a text like "Right-top" with exif_entry_get_value,
-        // so we read the raw number instead of parsing the text
-        int val = exif_get_short(entry->data, exif_data_get_byte_order(exif));
-        if (val >= 1 && val <= 8)
+        fclose(file);
+        return 1;
+    }
+
+    int orientation = 1;
+    int found = 0;
+    // each part of the file: FF, marker, length on 2 bytes, data
+    while (!found && fread(header, 1, 4, file) == 4 && header[0] == 0xFF)
+    {
+        unsigned int marker = header[1];
+        size_t length = ((size_t)header[2] << 8) | header[3];
+
+        // start of the image data: there is no EXIF block after
+        if (marker == 0xDA || marker == 0xD9 || length < 2)
         {
-            orientation = val;
+            break;
+        }
+        if (marker == 0xE1 && length > 8)
+        {
+            unsigned char *block = malloc(length - 2);
+            if (block == NULL)
+            {
+                break;
+            }
+            if (fread(block, 1, length - 2, file) == length - 2
+                && memcmp(block, "Exif\0\0", 6) == 0)
+            {
+                orientation = parse_exif_orientation(block + 6, length - 8);
+                found = 1;
+            }
+            free(block);
+        }
+        else if (fseek(file, (long)length - 2, SEEK_CUR) != 0)
+        {
+            break;
         }
     }
 
-    exif_data_unref(exif);
+    fclose(file);
     return orientation;
 }
 
